@@ -1,4 +1,3 @@
-# src/repositories/order_repo.py
 """
 Репозиторий для работы с заказами
 Содержит SQL-запросы к таблицам orders и order_items
@@ -345,8 +344,16 @@ class OrderRepository(BaseRepository):
         # Группировка
         base_query += " GROUP BY o.id"
         
-        # Сортировка
-        base_query += f" ORDER BY o.{order_by}"
+        # Сортировка (только из белого списка — защита от SQL-инъекций)
+        allowed_columns = {'id', 'created_at', 'total_price', 'car_number', 'status'}
+        parts = str(order_by).split()
+        column = parts[0] if parts else 'created_at'
+        if column not in allowed_columns:
+            column = 'created_at'
+        direction = parts[1].upper() if len(parts) > 1 else 'DESC'
+        if direction not in ('ASC', 'DESC'):
+            direction = 'DESC'
+        base_query += f" ORDER BY o.{column} {direction}"
         
         # Пагинация
         return self.paginate(base_query, tuple(params), page, page_size)
