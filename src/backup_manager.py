@@ -1,6 +1,5 @@
-# src/backup_manager.py
 import os
-import shutil
+import sqlite3
 from datetime import datetime, timedelta
 from database import DB_PATH, get_connection
 
@@ -51,12 +50,9 @@ class BackupManager:
         conn = get_connection()
         cursor = conn.cursor()
         
-        # 🔍 ОТЛАДКА
-        print(f"💾 Сохранение в БД: backup_enabled = {'1' if self.backup_enabled else '0'}")
-        
         settings = [
             ('backup_folder', self.backup_folder or ''),
-            ('backup_enabled', '1' if self.backup_enabled else '0'),  # ← Проверь эту строку
+            ('backup_enabled', '1' if self.backup_enabled else '0'),
             ('backup_day', str(self.backup_day)),
             ('backup_time', self.backup_time),
             ('last_backup', self.last_backup or ''),
@@ -66,13 +62,16 @@ class BackupManager:
             cursor.execute("""
                 INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)
             """, (key, value))
-            print(f"   {key} = {value}")  # ← Отладка
         
         conn.commit()
         conn.close()
     
     def create_backup(self) -> tuple[bool, str]:
-        """Создаёт резервную копию БД"""
+        """Создаёт резервную копию БД.
+        
+        Использует встроенный backup API SQLite: копия получается
+        консистентной, даже если приложение работает с базой в этот момент.
+        """
         try:
             if not self.backup_folder:
                 return False, "Не указана папка для бэкапов"
@@ -85,8 +84,14 @@ class BackupManager:
             backup_filename = f'carwash_backup_{timestamp}.db'
             backup_path = os.path.join(self.backup_folder, backup_filename)
             
-            # Копируем файл БД
-            shutil.copy2(DB_PATH, backup_path)
+            # Копируем БД через backup API (безопасно при открытых соединениях)
+            src_conn = sqlite3.connect(DB_PATH)
+            dst_conn = sqlite3.connect(backup_path)
+            try:
+                src_conn.backup(dst_conn)
+            finally:
+                dst_conn.close()
+                src_conn.close()
             
             # Обновляем последний бэкап
             self.last_backup = datetime.now().isoformat()
@@ -102,7 +107,7 @@ class BackupManager:
     
     def cleanup_old_backups(self, days: int = 30):
         """Удаляет бэкапы старше N дней"""
-        if not os.path.exists(self.backup_folder):
+        if not self.backup_folder or not os.path.exists(self.backup_folder):
             return
         
         cutoff = datetime.now() - timedelta(days=days)
@@ -140,7 +145,7 @@ class BackupManager:
                     if last.date() == now.date():
                         return False
                 return True
-        except:
+        except Exception:
             pass
         
         return False
@@ -162,7 +167,7 @@ class BackupManager:
                 return {'status': 'warning', 'message': f'{days_ago} дн. назад'}
             else:
                 return {'status': 'critical', 'message': f'{days_ago} дн. назад (тревога!)'}
-        except:
+        except Exception:
             return {'status': 'error', 'message': 'Ошибка чтения даты'}
     
     def is_configured(self) -> bool:

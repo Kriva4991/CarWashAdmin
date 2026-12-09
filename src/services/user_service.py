@@ -1,4 +1,3 @@
-# src/services/user_service.py
 """
 Сервис для работы с пользователями и правами доступа
 """
@@ -6,17 +5,23 @@
 from typing import List, Optional, Dict, Any
 from repositories.user_repo import UserRepository, AuditRepository
 from models.user import User, UserRole, Permission, AuditLog
-from datetime import datetime
+from datetime import datetime, timedelta
 
 
 class UserService:
     """Сервис для управления пользователями и авторизацией"""
+    
+    # Защита от подбора пароля
+    MAX_LOGIN_ATTEMPTS = 5      # неудачных попыток подряд
+    LOCKOUT_MINUTES = 5         # пауза после превышения
     
     def __init__(self):
         self.repo = UserRepository()
         self.audit_repo = AuditRepository()
         self._current_user: Optional[User] = None
         self._cache: Dict[str, Any] = {}
+        # Защита от подбора пароля: {username: [неудачные попытки, время блокировки]}
+        self._failed_logins: Dict[str, list] = {}
     
     # ============ ТЕКУЩИЙ ПОЛЬЗОВАТЕЛЬ ============
     
@@ -54,15 +59,48 @@ class UserService:
         Returns:
             User при успехе, None при ошибке
         """
+        # Проверяем, не заблокирован ли вход после неудачных попыток
+        lock = self._failed_logins.get(username)
+        if lock and lock[1]:
+            remaining = (lock[1] - datetime.now()).total_seconds()
+            if remaining > 0:
+                self.audit_repo.log(
+                    user_id=None,
+                    username=username,
+                    action="login_blocked",
+                    details=f"Вход заблокирован ещё {int(remaining)} сек. (защита от подбора пароля)"
+                )
+                return None
+            else:
+                # Блокировка истекла — сбрасываем
+                self._failed_logins.pop(username, None)
+        
         user_data = self.repo.verify_password(username, password)
         if not user_data:
-            self.audit_repo.log(
-                user_id=None,
-                username=username,
-                action="login_failed",
-                details="Неверный логин или пароль"
-            )
+            # Учитываем неудачную попытку
+            attempts = self._failed_logins.setdefault(username, [0, None])
+            attempts[0] += 1
+            
+            if attempts[0] >= self.MAX_LOGIN_ATTEMPTS:
+                attempts[0] = 0
+                attempts[1] = datetime.now() + timedelta(minutes=self.LOCKOUT_MINUTES)
+                self.audit_repo.log(
+                    user_id=None,
+                    username=username,
+                    action="login_locked",
+                    details=f"Слишком много неудачных попыток входа, пауза {self.LOCKOUT_MINUTES} мин"
+                )
+            else:
+                self.audit_repo.log(
+                    user_id=None,
+                    username=username,
+                    action="login_failed",
+                    details="Неверный логин или пароль"
+                )
             return None
+        
+        # Успешный вход — сбрасываем счётчик неудачных попыток
+        self._failed_logins.pop(username, None)
         
         # Получаем права пользователя
         permissions = self.repo.get_user_permissions(user_data['role'])
