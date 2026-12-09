@@ -3,7 +3,14 @@ import sys
 from PyQt6.QtWidgets import QApplication
 from PyQt6.QtCore import QTimer
 from database import init_db, create_indexes
-from license_manager import LicenseManager
+
+# Модуль лицензирования не входит в открытую часть репозитория
+# (см. .gitignore). Если его нет локально — работаем в демо-режиме.
+try:
+    from license_manager import LicenseManager
+except ImportError:
+    LicenseManager = None
+
 from ui.login_dialog import LoginDialog
 from ui.main_window import CarWashMainWindow
 from ui.theme import get_theme
@@ -23,14 +30,18 @@ def main():
     migrate_roles_and_permissions()
     
     # Проверка лицензии (без UI)
-    license_mgr = LicenseManager()
-    license_mgr.load_license()
-    is_valid, message = license_mgr.is_valid()
-    
-    if is_valid:
-        print(f"✅ Лицензия: {message}")
+    license_mgr = None
+    if LicenseManager is not None:
+        license_mgr = LicenseManager()
+        license_mgr.load_license()
+        is_valid, message = license_mgr.is_valid()
+        
+        if is_valid:
+            print(f"✅ Лицензия: {message}")
+        else:
+            print(f"⚠️  {message} (демо-режим)")
     else:
-        print(f"⚠️  {message} (демо-режим)")
+        print("ℹ️  Модуль лицензирования не установлен — открытая версия без ограничений")
     
     # Создаём приложение
     app = QApplication(sys.argv)
@@ -70,6 +81,9 @@ def main():
 
 def check_license_ui(window, license_mgr):
     """Проверяет лицензию и показывает предупреждения/блокировку"""
+    if license_mgr is None:
+        return  # Открытая версия — блокировки нет
+    
     is_valid, message = license_mgr.is_valid()
     
     if not is_valid:
@@ -80,17 +94,16 @@ def check_license_ui(window, license_mgr):
             window, "❌ Лицензия",
             f"{message}\n\n"
             f"Для продолжения работы введите новый лицензионный ключ.\n\n"
-            f"📧 ваш@email.com\n"
-            f"📱 +7 (XXX) XXX-XX-XX\n\n"
+            f"📧 andreykrivtsov94@gmail.com\n"
+            f"📱 Telegram: @AndrewGennadievich\n\n"
             f"Открыть настройки для активации?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.Yes
         )
         
         if reply == QMessageBox.StandardButton.Yes:
-            # Переключаем на вкладку настроек
-            window.tabs.setCurrentIndex(4)
-            # Блокируем все вкладки кроме настроек
+            # Переключаем на вкладку настроек (индекс 5) и блокируем остальные
+            window.tabs.setCurrentIndex(5)
             for i in range(window.tabs.count()):
                 if i != 5:
                     window.tabs.widget(i).setEnabled(False)

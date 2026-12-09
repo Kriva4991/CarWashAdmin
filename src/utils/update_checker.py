@@ -1,4 +1,3 @@
-# src/utils/update_checker.py
 """
 Модуль проверки и установки обновлений
 """
@@ -12,8 +11,8 @@ from datetime import datetime
 import urllib.request
 import urllib.error
 
-# Версия приложения (менять при каждом релизе)
-CURRENT_VERSION = "3.0.0"
+# Версия приложения (менять при каждом релизе, синхронно с version.json)
+CURRENT_VERSION = "3.0.1"
 
 # URL для проверки обновлений (GitHub)
 UPDATE_URL = "https://github.com/Kriva4991/CarWashAdmin/raw/main/version.json"
@@ -65,7 +64,7 @@ class UpdateInfo:
                 elif p1 < p2:
                     return -1
             return 0
-        except:
+        except Exception:
             return 0
 
 
@@ -183,7 +182,7 @@ class UpdateChecker:
             
             if row and row['value']:
                 return datetime.fromisoformat(row['value'])
-        except:
+        except Exception:
             pass
         return None
     
@@ -199,5 +198,5 @@ class UpdateChecker:
             """, (datetime.now().isoformat(),))
             conn.commit()
             conn.close()
-        except:
+        except Exception:
             pass
