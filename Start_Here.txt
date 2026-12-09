@@ -1,4 +1,4 @@
-🚗 CarWash Admin Pro — Версия 3.0
+🚗 CarWash Admin Pro — Версия 3.0.1
    Полная CRM-система для автомойки
 
 👋 ПРИВЕТ! Это твоя новая система учёта.
@@ -33,9 +33,8 @@
 📚 ДОКУМЕНТАЦИЯ:
 
    • Documentation/README.md — Полная инструкция
-   • Documentation/FIRST_START.txt — Быстрый старт
-   • Documentation/TROUBLESHOOTING.txt — Если что-то не работает
-   • Documentation/BACKUP_GUIDE.txt — Как делать бэкапы
+   • Documentation/CONTACTS.txt — Поддержка и продление лицензии
+   • Documentation/LICENSE.txt — Лицензионное соглашение
 
 📞 ПОДДЕРЖКА:
 
@@ -44,4 +43,4 @@
 
 🎉 ГОТОВО К РАБОТЕ!
 
-© 2026 CarWash Admin Pro | Версия 3.0
+© 2026 CarWash Admin Pro | Версия 3.0.1
