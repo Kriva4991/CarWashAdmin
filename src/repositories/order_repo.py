@@ -6,6 +6,7 @@
 from typing import List, Optional, Dict, Any
 from datetime import datetime, date
 from .base import BaseRepository
+from logger import logger
 
 
 class OrderRepository(BaseRepository):
@@ -174,7 +175,7 @@ class OrderRepository(BaseRepository):
             return order_id
             
         except Exception as e:
-            print(f"❌ Ошибка создания заказа: {e}")
+            logger.error(f"Ошибка создания заказа: {e}")
             conn.rollback()
             return None
         finally:
@@ -260,7 +261,7 @@ class OrderRepository(BaseRepository):
             conn.commit()
             return True
         except Exception as e:
-            print(f"❌ Ошибка удаления заказа: {e}")
+            logger.error(f"Ошибка удаления заказа: {e}")
             conn.rollback()
             return False
         finally:
@@ -589,7 +590,7 @@ class OrderRepository(BaseRepository):
             return True
             
         except Exception as e:
-            print(f"❌ Ошибка обновления услуг заказа: {e}")
+            logger.error(f"Ошибка обновления услуг заказа: {e}")
             conn.rollback()
             return False
         finally:
