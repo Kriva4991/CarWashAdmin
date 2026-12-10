@@ -10,6 +10,11 @@ except ImportError:  # прямой запуск файла: python src/database
     logging.basicConfig(level=logging.INFO)
     logger = logging.getLogger("CarWashAdmin")
 
+try:
+    from utils.money import KOPECKS_PER_RUBLE
+except ImportError:  # прямой запуск файла
+    KOPECKS_PER_RUBLE = 100
+
 # Определяем путь к базе данных
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DB_PATH = os.path.join(BASE_DIR, 'data', 'carwash.db')
@@ -30,12 +35,12 @@ def init_db():
     conn = get_connection()
     cursor = conn.cursor()
     
-    # Таблица услуг
+    # Таблица услуг. ДЕНЬГИ ХРАНЯТСЯ В КОПЕЙКАХ (INTEGER) — цена 500 ₽ = 50000.
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS services (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
-            price REAL NOT NULL,
+            price INTEGER NOT NULL,
             duration_min INTEGER DEFAULT 60
         )
     """)
@@ -52,7 +57,7 @@ def init_db():
             client_id INTEGER,
             car_class_id INTEGER,
             status TEXT DEFAULT 'queue',
-            total_price REAL,
+            total_price INTEGER,
             payment_method TEXT,
             comment TEXT,
             shift_id INTEGER
@@ -65,8 +70,8 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             order_id INTEGER,
             service_id INTEGER,
-            base_price REAL,
-            final_price REAL,
+            base_price INTEGER,
+            final_price INTEGER,
             quantity INTEGER DEFAULT 1,
             FOREIGN KEY (order_id) REFERENCES orders(id),
             FOREIGN KEY (service_id) REFERENCES services(id)
@@ -114,7 +119,7 @@ def init_db():
             username TEXT,
             opened_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             closed_at TIMESTAMP,
-            revenue REAL DEFAULT 0
+            revenue INTEGER DEFAULT 0
         )
     """)
     
@@ -156,18 +161,18 @@ def init_db():
         )
         logger.info("Классы автомобилей добавлены.")
     
-    # Услуги по умолчанию
+    # Услуги по умолчанию (цены в копейках: 500 ₽ = 50000)
     cursor.execute("SELECT count(*) FROM services")
     if cursor.fetchone()[0] == 0:
         services = [
-            ('Мойка кузова', 500.0, 30),
-            ('Мойка салона', 1500.0, 60),
-            ('Комплексная мойка автомобиля', 2500.0, 90),
-            ('Только коврики', 200.0, 10),
-            ('Антидождь', 1500.0, 45),
-            ('Чернение резины', 500.0, 20),
-            ('Покрытие воском', 2000.0, 60),
-            ('Покрытие кварцом', 5000.0, 120)
+            ('Мойка кузова', 500 * KOPECKS_PER_RUBLE, 30),
+            ('Мойка салона', 1500 * KOPECKS_PER_RUBLE, 60),
+            ('Комплексная мойка автомобиля', 2500 * KOPECKS_PER_RUBLE, 90),
+            ('Только коврики', 200 * KOPECKS_PER_RUBLE, 10),
+            ('Антидождь', 1500 * KOPECKS_PER_RUBLE, 45),
+            ('Чернение резины', 500 * KOPECKS_PER_RUBLE, 20),
+            ('Покрытие воском', 2000 * KOPECKS_PER_RUBLE, 60),
+            ('Покрытие кварцом', 5000 * KOPECKS_PER_RUBLE, 120)
         ]
         cursor.executemany(
             "INSERT INTO services (name, price, duration_min) VALUES (?, ?, ?)",
@@ -183,7 +188,7 @@ def init_db():
             unit TEXT DEFAULT 'шт',
             current_stock REAL DEFAULT 0,
             min_stock REAL DEFAULT 0,
-            cost_per_unit REAL DEFAULT 0,
+            cost_per_unit INTEGER DEFAULT 0,
             last_restock DATE,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -204,18 +209,18 @@ def init_db():
         )
     """)
     
-    # Базовые расходники (если таблица пуста)
+    # Базовые расходники (если таблица пуста). Цены за единицу — в копейках.
     cursor.execute("SELECT count(*) FROM consumables")
     if cursor.fetchone()[0] == 0:
         default_consumables = [
-            ('Шампунь для бесконтактной мойки', 'литр', 50, 10, 500),
-            ('Шампунь для ручной мойки', 'литр', 30, 5, 600),
-            ('Воск жидкий', 'литр', 20, 5, 800),
-            ('Антидождь', 'литр', 10, 2, 1500),
-            ('Чернитель резины', 'литр', 15, 3, 400),
-            ('Очиститель дисков', 'литр', 25, 5, 350),
-            ('Салфетки микрофибра', 'шт', 100, 20, 50),
-            ('Губки', 'шт', 50, 10, 30),
+            ('Шампунь для бесконтактной мойки', 'литр', 50, 10, 500 * KOPECKS_PER_RUBLE),
+            ('Шампунь для ручной мойки', 'литр', 30, 5, 600 * KOPECKS_PER_RUBLE),
+            ('Воск жидкий', 'литр', 20, 5, 800 * KOPECKS_PER_RUBLE),
+            ('Антидождь', 'литр', 10, 2, 1500 * KOPECKS_PER_RUBLE),
+            ('Чернитель резины', 'литр', 15, 3, 400 * KOPECKS_PER_RUBLE),
+            ('Очиститель дисков', 'литр', 25, 5, 350 * KOPECKS_PER_RUBLE),
+            ('Салфетки микрофибра', 'шт', 100, 20, 50 * KOPECKS_PER_RUBLE),
+            ('Губки', 'шт', 50, 10, 30 * KOPECKS_PER_RUBLE),
         ]
         cursor.executemany("""
             INSERT INTO consumables (name, unit, current_stock, min_stock, cost_per_unit)
@@ -239,9 +244,172 @@ def init_db():
         END
     """)
 
+    # Однократная миграция: деньги REAL (рубли) -> INTEGER (копейки).
+    # Пересобирает таблицы со старой REAL-схемой, умножая значения на 100.
+    migrate_money_to_kopecks(conn)
+
     conn.commit()
     conn.close()
     logger.info(f"База данных готова: {DB_PATH}")
+
+def migrate_money_to_kopecks(conn):
+    """
+    Однократная миграция: денежные колонки REAL (рубли) -> INTEGER (копейки).
+
+    SQLite не умеет ALTER COLUMN TYPE, поэтому таблицы пересобираются:
+    создаётся копия с INTEGER-колонкой, данные переносятся с ROUND(x*100),
+    старая таблица удаляется, новая переименовывается.
+    Пересборка выполняется только если колонка ещё имеет тип REAL,
+    поэтому повторный запуск безопасен.
+    """
+    cursor = conn.cursor()
+
+    def column_type(table, column):
+        cursor.execute(f"PRAGMA table_info({table})")
+        for col in cursor.fetchall():
+            if col['name'] == column:
+                return (col['type'] or '').upper()
+        return None
+
+    # (таблица, колонка, DDL новой таблицы, SELECT-перенос данных)
+    K = KOPECKS_PER_RUBLE
+    rebuilds = [
+        (
+            "services", "price",
+            """CREATE TABLE services_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                price INTEGER NOT NULL,
+                duration_min INTEGER DEFAULT 60
+            )""",
+            f"INSERT INTO services_new SELECT id, name, CAST(ROUND(price * {K}) AS INTEGER), duration_min FROM services"
+        ),
+        (
+            "orders", "total_price",
+            """CREATE TABLE orders_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP,
+                car_number TEXT NOT NULL,
+                car_model TEXT,
+                client_phone TEXT,
+                client_id INTEGER,
+                car_class_id INTEGER,
+                status TEXT DEFAULT 'queue',
+                total_price INTEGER,
+                payment_method TEXT,
+                comment TEXT,
+                shift_id INTEGER
+            )""",
+            f"""INSERT INTO orders_new
+                SELECT id, created_at, updated_at, car_number, car_model,
+                       client_phone, client_id, car_class_id, status,
+                       CAST(ROUND(total_price * {K}) AS INTEGER),
+                       payment_method, comment, shift_id
+                FROM orders"""
+        ),
+        (
+            "order_items", "final_price",
+            """CREATE TABLE order_items_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                order_id INTEGER,
+                service_id INTEGER,
+                base_price INTEGER,
+                final_price INTEGER,
+                quantity INTEGER DEFAULT 1,
+                FOREIGN KEY (order_id) REFERENCES orders(id),
+                FOREIGN KEY (service_id) REFERENCES services(id)
+            )""",
+            f"INSERT INTO order_items_new SELECT id, order_id, service_id, CAST(ROUND(base_price * {K}) AS INTEGER), CAST(ROUND(final_price * {K}) AS INTEGER), quantity FROM order_items"
+        ),
+        (
+            "shifts", "revenue",
+            """CREATE TABLE shifts_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT,
+                opened_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                closed_at TIMESTAMP,
+                revenue INTEGER DEFAULT 0
+            )""",
+            f"INSERT INTO shifts_new SELECT id, username, opened_at, closed_at, CAST(ROUND(revenue * {K}) AS INTEGER) FROM shifts"
+        ),
+        (
+            "consumables", "cost_per_unit",
+            """CREATE TABLE consumables_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                unit TEXT DEFAULT 'шт',
+                current_stock REAL DEFAULT 0,
+                min_stock REAL DEFAULT 0,
+                cost_per_unit INTEGER DEFAULT 0,
+                last_restock DATE,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )""",
+            f"INSERT INTO consumables_new SELECT id, name, unit, current_stock, min_stock, CAST(ROUND(cost_per_unit * {K}) AS INTEGER), last_restock, created_at, updated_at FROM consumables"
+        ),
+    ]
+
+    to_rebuild = [
+        (table, ddl, insert)
+        for table, column, ddl, insert in rebuilds
+        if column_type(table, column) == 'REAL'
+    ]
+
+    if not to_rebuild:
+        return
+
+    logger.info(f"Миграция денег REAL -> INTEGER (копейки): таблицы {[t for t, _, _ in to_rebuild]}")
+
+    # Внешние ключи отключаем на время пересборки: DROP TABLE родителя
+    # при включённых FK вызвал бы неявный DELETE и нарушение ссылочности.
+    # ВАЖНО: PRAGMA foreign_keys не действует внутри открытой транзакции,
+    # поэтому сначала закрываем возможную неявную транзакцию соединения.
+    conn.commit()
+    old_fk = cursor.execute("PRAGMA foreign_keys").fetchone()[0]
+    cursor.execute("PRAGMA foreign_keys = OFF")
+    conn.isolation_level = None  # ручное управление транзакцией
+    cursor.execute("BEGIN")
+
+    try:
+        for table, ddl, insert in to_rebuild:
+            cursor.execute(ddl)
+            cursor.execute(insert)
+            cursor.execute(f"DROP TABLE {table}")
+            cursor.execute(f"ALTER TABLE {table}_new RENAME TO {table}")
+
+        # Триггер удаляется вместе с таблицей orders — пересоздаём.
+        cursor.execute("""
+            CREATE TRIGGER IF NOT EXISTS trg_orders_delete_children
+            BEFORE DELETE ON orders
+            BEGIN
+                DELETE FROM order_items WHERE order_id = OLD.id;
+                DELETE FROM consumable_usage WHERE order_id = OLD.id;
+            END
+        """)
+
+        cursor.execute("COMMIT")
+        logger.info("Миграция денег завершена: суммы переведены в копейки")
+    except Exception as e:
+        cursor.execute("ROLLBACK")
+        logger.error(f"Ошибка миграции денег, изменения откатены: {e}")
+        raise
+    finally:
+        conn.isolation_level = ""
+        cursor.execute(f"PRAGMA foreign_keys = {old_fk}")
+        # Индексы пересобранных таблиц удалены вместе с ними — восстанавливаем.
+        for sql in (
+            "CREATE INDEX IF NOT EXISTS idx_orders_car_number ON orders(car_number)",
+            "CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status)",
+            "CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(created_at)",
+            "CREATE INDEX IF NOT EXISTS idx_orders_client_id ON orders(client_id)",
+            "CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items(order_id)",
+        ):
+            try:
+                cursor.execute(sql)
+            except Exception as e:
+                logger.warning(f"Индекс не восстановлен: {e}")
+
 
 def create_indexes():
     """Создаёт индексы для оптимизации"""
