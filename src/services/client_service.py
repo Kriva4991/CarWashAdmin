@@ -8,6 +8,7 @@ from typing import List, Optional, Dict, Any, Tuple
 from datetime import datetime, timedelta
 from repositories.client_repo import ClientRepository
 from models.client import Client, ClientOrderHistory, ClientSearchResult
+from utils.money import to_rubles
 
 
 class ClientService:
@@ -70,7 +71,7 @@ class ClientService:
             created_at=created_at,
             updated_at=updated_at,
             total_visits=data.get('total_visits', 0) or 0,
-            total_spent=data.get('total_spent', 0.0) or 0.0,
+            total_spent=data.get('total_spent', 0) or 0,
             last_visit=last_visit
         )
     
@@ -92,7 +93,7 @@ class ClientService:
             order_id=data['id'],
             created_at=created_at or datetime.now(),
             car_number=data.get('car_number', ''),
-            total_price=data.get('total_price', 0.0) or 0.0,
+            total_price=data.get('total_price', 0) or 0,
             status=data.get('status', 'queue'),
             services=services,
             payment_method=data.get('payment_method')
@@ -438,11 +439,11 @@ class ClientService:
         """
         stats = self.repo.get_client_stats(client_id)
         
-        # Добавляем вычисляемые поля
+        # Добавляем вычисляемые поля (суммы из БД в копейках)
         if stats.get('avg_check'):
-            stats['avg_check_formatted'] = f"{stats['avg_check']:.0f} ₽"
+            stats['avg_check_formatted'] = f"{to_rubles(stats['avg_check']):.0f} ₽"
         if stats.get('total_spent'):
-            stats['total_spent_formatted'] = f"{stats['total_spent']:.0f} ₽"
+            stats['total_spent_formatted'] = f"{to_rubles(stats['total_spent']):.0f} ₽"
         
         # Определяем уровень лояльности
         total_orders = stats.get('total_orders', 0)

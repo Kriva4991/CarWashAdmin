@@ -73,38 +73,16 @@ class OrderService:
     
     def _dict_to_order(self, data: Dict[str, Any]) -> Order:
         """
-        Преобразует словарь из БД в модель Order
+        Преобразует словарь из БД в модель Order.
+
+        Услуги передаются как есть (словари или OrderItem) —
+        from_db_row принимает оба варианта.
         """
-        items_data = data.get('items', [])
-        items = []
-        for item in items_data:
-            items.append(OrderItem(
-                service_id=item.get('service_id', 0),
-                service_name=item.get('service_name', ''),
-                quantity=item.get('quantity', 1),
-                base_price=item.get('base_price', 0.0) or 0.0,
-                final_price=item.get('final_price', 0.0) or 0.0
-            ))
-        
-        return Order.from_db_row(data, items)
+        return Order.from_db_row(data, data.get('items', []))
     
     def _dict_list_to_orders(self, data_list: List[Dict[str, Any]]) -> List[Order]:
         """Преобразует список словарей в список Order"""
-        orders = []
-        for data in data_list:
-            # Для списка может не быть полных items
-            items_data = data.get('items', [])
-            items = []
-            for item in items_data:
-                items.append(OrderItem(
-                    service_id=item.get('service_id', 0),
-                    service_name=item.get('service_name', ''),
-                    quantity=item.get('quantity', 1),
-                    base_price=item.get('base_price', 0.0) or 0.0,
-                    final_price=item.get('final_price', 0.0) or 0.0
-                ))
-            orders.append(Order.from_db_row(data, items))
-        return orders
+        return [Order.from_db_row(data, data.get('items', [])) for data in data_list]
     
     # ============ ОСНОВНЫЕ МЕТОДЫ ============
     
@@ -232,7 +210,7 @@ class OrderService:
         
         Args:
             car_number: Госномер (обязательно)
-            items: Список услуг [{'service_id': 1, 'quantity': 1, 'final_price': 500}, ...]
+            items: Список услуг [{'service_id': 1, 'quantity': 1, 'final_price': 50000}, ...]
             car_model: Марка/модель
             client_phone: Телефон клиента
             car_class_id: ID класса авто
@@ -263,7 +241,7 @@ class OrderService:
             if client:
                 client_id = client.id
         
-        # Считаем общую сумму
+        # Считаем общую сумму (в копейках)
         total_price = sum(
             item.get('final_price', 0) * item.get('quantity', 1)
             for item in items
@@ -348,7 +326,7 @@ class OrderService:
             if not success:
                 return False
             
-            # Пересчитываем total_price
+            # Пересчитываем total_price (в копейках)
             total_price = sum(
                 item.get('final_price', 0) * item.get('quantity', 1)
                 for item in items
@@ -453,20 +431,20 @@ class OrderService:
         
         stats = OrderStatistics(
             total_orders=data.get('total_orders', 0) or 0,
-            total_revenue=data.get('total_revenue', 0.0) or 0.0,
-            avg_check=data.get('avg_check', 0.0) or 0.0,
+            total_revenue=data.get('total_revenue', 0) or 0,
+            avg_check=data.get('avg_check', 0) or 0,
             queue_count=data.get('queue_count', 0) or 0,
             process_count=data.get('process_count', 0) or 0,
             done_count=data.get('done_count', 0) or 0,
             cancelled_count=data.get('cancelled_count', 0) or 0,
             cash_count=data.get('cash_count', 0) or 0,
-            cash_amount=data.get('cash_amount', 0.0) or 0.0,
+            cash_amount=data.get('cash_amount', 0) or 0,
             card_count=data.get('card_count', 0) or 0,
-            card_amount=data.get('card_amount', 0.0) or 0.0,
+            card_amount=data.get('card_amount', 0) or 0,
             transfer_count=data.get('transfer_count', 0) or 0,
-            transfer_amount=data.get('transfer_amount', 0.0) or 0.0,
+            transfer_amount=data.get('transfer_amount', 0) or 0,
             sbp_count=data.get('sbp_count', 0) or 0,
-            sbp_amount=data.get('sbp_amount', 0.0) or 0.0
+            sbp_amount=data.get('sbp_amount', 0) or 0
         )
         
         self._set_to_cache(cache_key, stats)
