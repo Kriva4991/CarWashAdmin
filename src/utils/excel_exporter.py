@@ -11,6 +11,8 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 
+from utils.money import to_rubles
+
 
 class ExcelExporter:
     """
@@ -97,8 +99,8 @@ class ExcelExporter:
         Экспортирует заказы в Excel
         
         Args:
-            orders: Список заказов
-            statistics: Статистика по заказам
+            orders: Список заказов (суммы в копейках)
+            statistics: Статистика по заказам (суммы в копейках)
             date_from: Дата начала периода
             date_to: Дата конца периода
             filepath: Путь для сохранения (если None — генерируется)
@@ -141,7 +143,7 @@ class ExcelExporter:
             
             stats_data = [
                 ("Всего заказов:", statistics.get('total_orders', 0)),
-                ("Выручка:", f"{statistics.get('total_revenue', 0):,.0f} ₽".replace(',', ' ')),
+                ("Выручка:", f"{to_rubles(statistics.get('total_revenue', 0)):,.0f} ₽".replace(',', ' ')),
             ]
             
             for label, value in stats_data:
@@ -166,7 +168,7 @@ class ExcelExporter:
             
             for label, amount, count in payment_data:
                 ws.cell(row=row, column=1, value=label)
-                ws.cell(row=row, column=2, value=f"{amount:,.0f} ₽".replace(',', ' '))
+                ws.cell(row=row, column=2, value=f"{to_rubles(amount):,.0f} ₽".replace(',', ' '))
                 ws.cell(row=row, column=3, value=f"({count} зак.)")
                 row += 1
             
@@ -237,8 +239,8 @@ class ExcelExporter:
             cell = ws.cell(row=row, column=7, value=status_names.get(status, status))
             self._apply_cell_style(cell, fill_color, alignment='center')
             
-            # Сумма
-            amount = order.get('total_price', 0) or 0
+            # Сумма (из копеек в рубли для Excel)
+            amount = to_rubles(order.get('total_price', 0) or 0)
             total_sum += amount
             cell = ws.cell(row=row, column=8, value=amount)
             cell.number_format = '#,##0.00 ₽'
@@ -289,7 +291,7 @@ class ExcelExporter:
         Экспортирует клиентов в Excel
         
         Args:
-            clients: Список клиентов
+            clients: Список клиентов (total_spent в копейках)
             filepath: Путь для сохранения
             
         Returns:
@@ -346,8 +348,8 @@ class ExcelExporter:
             cell = ws.cell(row=row, column=5, value=visits)
             self._apply_cell_style(cell, alignment='center')
             
-            # Потрачено
-            spent = client.get('total_spent', 0) or 0
+            # Потрачено (из копеек в рубли)
+            spent = to_rubles(client.get('total_spent', 0) or 0)
             cell = ws.cell(row=row, column=6, value=spent)
             cell.number_format = '#,##0.00 ₽'
             self._apply_cell_style(cell, alignment='right')

@@ -176,10 +176,10 @@ class TestDataGenerator:
             
             for service in selected_services:
                 quantity = random.randint(1, 2)
-                price = service['price']
-                # Иногда даём скидку
+                price = service['price']  # копейки
+                # Иногда даём скидку (результат округляем до копейки)
                 if random.random() < 0.15:
-                    price = price * random.uniform(0.7, 0.95)
+                    price = int(round(price * random.uniform(0.7, 0.95)))
                 
                 total_price += price * quantity
                 order_items.append({
