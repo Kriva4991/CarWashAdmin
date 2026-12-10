@@ -20,6 +20,7 @@ from models.client import Client
 from utils.excel_exporter import ExcelExporter
 from services.user_service import user_service
 from utils.translator import tr
+from utils.money import to_rubles
 
 
 class ClientsTab(QWidget):
@@ -536,8 +537,8 @@ class ClientHistoryDialog(QDialog):
         avg_check = total_spent / total_orders if total_orders > 0 else 0
         
         stats_text = f"📊 Всего заказов: {total_orders}"
-        stats_text += f"  |  💰 Потрачено: {total_spent:.0f} ₽"
-        stats_text += f"  |  🧮 Средний чек: {avg_check:.0f} ₽"
+        stats_text += f"  |  💰 Потрачено: {to_rubles(total_spent):.0f} ₽"
+        stats_text += f"  |  🧮 Средний чек: {to_rubles(avg_check):.0f} ₽"
         
         stats_label = QLabel(stats_text)
         stats_label.setStyleSheet("""
@@ -582,7 +583,7 @@ class ClientHistoryDialog(QDialog):
             table.setItem(row_idx, 1, QTableWidgetItem(order.formatted_date))
             table.setItem(row_idx, 2, QTableWidgetItem(order.car_number))
             table.setItem(row_idx, 3, QTableWidgetItem(order.services_display))
-            table.setItem(row_idx, 4, QTableWidgetItem(f"{order.total_price:.0f} ₽"))
+            table.setItem(row_idx, 4, QTableWidgetItem(f"{to_rubles(order.total_price):.0f} ₽"))
             table.setItem(row_idx, 5, QTableWidgetItem(order.status_display))
         
         layout.addWidget(table)
