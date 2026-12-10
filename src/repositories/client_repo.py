@@ -1,4 +1,3 @@
-# src/repositories/client_repo.py
 """
 Репозиторий для работы с клиентами
 Содержит только SQL-запросы, без бизнес-логики
@@ -7,6 +6,7 @@
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 from .base import BaseRepository
+from logger import logger
 
 
 class ClientRepository(BaseRepository):
@@ -511,7 +511,7 @@ class ClientRepository(BaseRepository):
             conn.commit()
             return created_count
         except Exception as e:
-            print(f"❌ Ошибка синхронизации клиентов: {e}")
+            logger.error(f"Ошибка синхронизации клиентов: {e}")
             conn.rollback()
             return 0
         finally:

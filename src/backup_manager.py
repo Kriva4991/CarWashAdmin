@@ -2,6 +2,7 @@ import os
 import sqlite3
 from datetime import datetime, timedelta
 from database import DB_PATH, get_connection
+from logger import logger
 
 class BackupManager:
     """Управление резервным копированием БД"""
@@ -119,7 +120,7 @@ class BackupManager:
                 
                 if file_time < cutoff:
                     os.remove(filepath)
-                    print(f"🗑️ Удалён старый бэкап: {filename}")
+                    logger.info(f"Удалён старый бэкап: {filename}")
     
     def should_backup_now(self) -> bool:
         """Проверяет, нужно ли делать бэкап сейчас"""

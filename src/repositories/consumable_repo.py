@@ -1,9 +1,9 @@
-# src/repositories/consumable_repo.py
 """Репозиторий для работы с расходными материалами"""
 
 from typing import List, Optional, Dict, Any
 from datetime import date
 from .base import BaseRepository
+from logger import logger
 
 
 class ConsumableRepository(BaseRepository):
@@ -113,7 +113,7 @@ class ConsumableRepository(BaseRepository):
             return True
             
         except Exception as e:
-            print(f"❌ Ошибка списания: {e}")
+            logger.error(f"Ошибка списания расходника: {e}")
             conn.rollback()
             return False
         finally:
