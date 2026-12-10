@@ -4,6 +4,7 @@
     "download_url": "https://github.com/Kriva4991/CarWashAdmin/releases/latest/download/CarWashAdmin_Setup_3.0.1.exe",
     "min_required": "2.0.0",
     "file_size": 15728640,
+    "sha256": "",
     "changelog": [
         "🔧 Удалён раздел 'Безопасность' (дублировал управление пользователями)",
         "📚 Обновлена документация (5 файлов)",
