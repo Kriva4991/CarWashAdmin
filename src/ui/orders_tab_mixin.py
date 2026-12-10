@@ -15,6 +15,7 @@ from datetime import datetime
 from database import get_connection
 from logger import logger
 from utils.translator import tr
+from utils.money import to_rubles
 
 
 class OrdersTabMixin:
@@ -286,7 +287,7 @@ class OrdersTabMixin:
         price_layout = QVBoxLayout(price_widget)
         price_layout.setSpacing(2)
 
-        price_label = QLabel(f"{order_data.get('total_price', 0):.0f} ₽")
+        price_label = QLabel(f"{to_rubles(order_data.get('total_price', 0) or 0):.0f} ₽")
         price_label.setStyleSheet("font-size: 16px; font-weight: bold; color: #27ae60;")
         price_label.setAlignment(Qt.AlignmentFlag.AlignRight)
         price_layout.addWidget(price_label)
@@ -678,7 +679,7 @@ class OrdersTabMixin:
                 self.done_layout.addWidget(card)
                 done_count += 1
 
-            # Считаем выручку за сегодня
+            # Считаем выручку за сегодня (в копейках)
             if row['created_at'] and str(row['created_at'])[:10] == today:
                 if row['status'] in ['process', 'done']:
                     today_revenue += row['total_price'] or 0
@@ -710,11 +711,11 @@ class OrdersTabMixin:
             self.done_layout.addWidget(empty_label)
             self.done_group.setVisible(True)
 
-        # Обновляем статистику
+        # Обновляем статистику (выручка из копеек в рубли)
         total_today = queue_count + process_count + done_count
         orders_word = tr("orders.orders_count", default="заказов")
         self.today_orders_label.setText(f"{tr('orders.today')}\n{total_today} {orders_word}")
-        self.today_revenue_label.setText(f"{tr('orders.revenue')}\n{today_revenue:.0f} ₽")
+        self.today_revenue_label.setText(f"{tr('orders.revenue')}\n{to_rubles(today_revenue):.0f} ₽")
         self.in_progress_label.setText(f"{tr('orders.in_progress')}\n{process_count}")
 
     def _clear_order_layout(self, layout):
