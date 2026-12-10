@@ -6,6 +6,7 @@
 
 from typing import Optional, Dict, Any, List
 from database import get_connection
+from logger import logger
 import sqlite3
 
 
@@ -47,9 +48,7 @@ class BaseRepository:
             row = cursor.fetchone()
             return dict(row) if row else None
         except sqlite3.Error as e:
-            print(f"❌ Ошибка SQL в fetch_one: {e}")
-            print(f"   Запрос: {query}")
-            print(f"   Параметры: {params}")
+            logger.error(f"Ошибка SQL в fetch_one: {e} | Запрос: {query} | Параметры: {params}")
             return None
         finally:
             conn.close()
@@ -72,9 +71,7 @@ class BaseRepository:
             rows = cursor.fetchall()
             return [dict(row) for row in rows]
         except sqlite3.Error as e:
-            print(f"❌ Ошибка SQL в fetch_all: {e}")
-            print(f"   Запрос: {query}")
-            print(f"   Параметры: {params}")
+            logger.error(f"Ошибка SQL в fetch_all: {e} | Запрос: {query} | Параметры: {params}")
             return []
         finally:
             conn.close()
@@ -97,9 +94,7 @@ class BaseRepository:
             conn.commit()
             return True
         except sqlite3.Error as e:
-            print(f"❌ Ошибка SQL в execute: {e}")
-            print(f"   Запрос: {query}")
-            print(f"   Параметры: {params}")
+            logger.error(f"Ошибка SQL в execute: {e} | Запрос: {query} | Параметры: {params}")
             conn.rollback()
             return False
         finally:
@@ -123,8 +118,7 @@ class BaseRepository:
             conn.commit()
             return True
         except sqlite3.Error as e:
-            print(f"❌ Ошибка SQL в execute_many: {e}")
-            print(f"   Запрос: {query}")
+            logger.error(f"Ошибка SQL в execute_many: {e} | Запрос: {query}")
             conn.rollback()
             return False
         finally:
@@ -148,9 +142,7 @@ class BaseRepository:
             conn.commit()
             return cursor.lastrowid
         except sqlite3.Error as e:
-            print(f"❌ Ошибка SQL в execute_and_get_id: {e}")
-            print(f"   Запрос: {query}")
-            print(f"   Параметры: {params}")
+            logger.error(f"Ошибка SQL в execute_and_get_id: {e} | Запрос: {query} | Параметры: {params}")
             conn.rollback()
             return None
         finally:
@@ -165,7 +157,7 @@ class BaseRepository:
             params: Параметры для условия
             
         Returns:
-            Количество записей
+            Количество записей в таблице
         """
         query = f"SELECT COUNT(*) as cnt FROM {self.table_name}"
         if where_clause:

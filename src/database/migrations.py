@@ -4,6 +4,7 @@
 """
 
 from database import get_connection
+from logger import logger
 
 
 def migrate_roles_and_permissions():
@@ -17,15 +18,15 @@ def migrate_roles_and_permissions():
     
     if 'role' not in columns:
         cursor.execute("ALTER TABLE users ADD COLUMN role TEXT DEFAULT 'admin'")
-        print("✅ Добавлена колонка role в users")
+        logger.info("Добавлена колонка role в users")
     
     if 'is_active' not in columns:
         cursor.execute("ALTER TABLE users ADD COLUMN is_active INTEGER DEFAULT 1")
-        print("✅ Добавлена колонка is_active в users")
+        logger.info("Добавлена колонка is_active в users")
     
     if 'last_login' not in columns:
         cursor.execute("ALTER TABLE users ADD COLUMN last_login TIMESTAMP")
-        print("✅ Добавлена колонка last_login в users")
+        logger.info("Добавлена колонка last_login в users")
     
     # 2. Таблица прав доступа
     cursor.execute("""
@@ -147,7 +148,7 @@ def migrate_roles_and_permissions():
     
     conn.commit()
     conn.close()
-    print("✅ Миграция ролей и прав завершена")
+    logger.info("Миграция ролей и прав завершена")
 
 
 if __name__ == "__main__":
