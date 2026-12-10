@@ -13,6 +13,7 @@ from datetime import datetime
 from database import get_connection
 from utils.excel_exporter import ExcelExporter
 from ui.shift_manager import ShiftManagerDialog
+from utils.money import to_rubles
 
 
 class OrderActionsMixin:
@@ -198,7 +199,7 @@ class OrderActionsMixin:
                 "✅ Экспорт завершён",
                 f"Отчёт сохранён:\n{saved_path}\n\n"
                 f"Заказов: {len(orders)}\n"
-                f"Выручка: {statistics['total_revenue']:.0f} ₽"
+                f"Выручка: {to_rubles(statistics['total_revenue']):.0f} ₽"
             )
 
         except Exception as e:
@@ -369,7 +370,7 @@ class OrderActionsMixin:
             self.today_label.setText(f"📋 Сегодня\n{today_orders} заказов")
 
         if hasattr(self, 'revenue_label'):
-            self.revenue_label.setText(f"💰 Выручка\n{today_revenue:.0f} ₽")
+            self.revenue_label.setText(f"💰 Выручка\n{to_rubles(today_revenue):.0f} ₽")
 
         if hasattr(self, 'in_progress_label'):
             self.in_progress_label.setText(f"🔵 В работе\n{in_progress}")

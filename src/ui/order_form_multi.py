@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import Qt, QTimer
 from database import get_connection
+from utils.money import to_kopecks, to_rubles
 
 class OrderFormMultiDialog(QDialog):
     def __init__(self, parent=None, order_id=None, order_data=None, services=None):
@@ -171,7 +172,7 @@ class OrderFormMultiDialog(QDialog):
                                     price_widget = self.services_table.cellWidget(row_idx, 3)
                                     quantity_widget = self.services_table.cellWidget(row_idx, 4)
                                     if price_widget:
-                                        price_widget.setValue(service['final_price'])
+                                        price_widget.setValue(to_rubles(service['final_price']))
                                     if quantity_widget:
                                         quantity_widget.setValue(service['quantity'])
         
@@ -205,17 +206,17 @@ class OrderFormMultiDialog(QDialog):
             # Название услуги
             self.services_table.setItem(row_idx, 1, QTableWidgetItem(service['name']))
             
-            # Базовая цена (только чтение)
-            base_price_item = QTableWidgetItem(f"{service['price']:.0f} ₽")
+            # Базовая цена (только чтение). В БД копейки — показываем рубли.
+            base_price_item = QTableWidgetItem(f"{to_rubles(service['price']):.0f} ₽")
             base_price_item.setFlags(base_price_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
             base_price_item.setBackground(Qt.GlobalColor.lightGray)
             self.services_table.setItem(row_idx, 2, base_price_item)
             
-            # Цена для клиента (редактируемая)
+            # Цена для клиента (редактируемая, в рублях; в БД конвертируется в копейки)
             final_price_spin = QDoubleSpinBox()
             final_price_spin.setRange(0, 100000)
             final_price_spin.setSuffix(" ₽")
-            final_price_spin.setValue(service['price'])
+            final_price_spin.setValue(to_rubles(service['price']))
             final_price_spin.valueChanged.connect(self.calculate_total)
             self.services_table.setCellWidget(row_idx, 3, final_price_spin)
             
@@ -304,20 +305,20 @@ class OrderFormMultiDialog(QDialog):
             QMessageBox.warning(self, "⚠️ Ошибка", "Введите гос. номер автомобиля!")
             return
         
-        # Собираем услуги
+        # Собираем услуги (цены переводим в копейки — в БД деньги целые)
         services_data = []
         for service_id, data in self.selected_services.items():
             services_data.append({
                 'service_id': service_id,
                 'quantity': data['quantity'],
-                'price': data['final']
+                'price': to_kopecks(data['final'])
             })
         
         if not services_data:
             QMessageBox.warning(self, "⚠️ Ошибка", "Выберите хотя бы одну услугу!")
             return
         
-        # Считаем общую сумму
+        # Считаем общую сумму (в копейках — без дробных ошибок)
         total = sum(s['quantity'] * s['price'] for s in services_data)
         
         # 🔧 Сохранение в БД
