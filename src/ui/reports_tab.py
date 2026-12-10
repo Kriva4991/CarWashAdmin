@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import Qt, QDate
 from PyQt6.QtGui import QColor
 from database import get_connection
+from utils.money import to_rubles
 import matplotlib
 matplotlib.use('Agg')  # Для работы без GUI
 import matplotlib.pyplot as plt
@@ -251,14 +252,14 @@ class ReportsTab(QWidget):
         metrics = cursor.fetchone()
         
         orders = metrics['orders'] or 0
-        revenue = metrics['revenue'] or 0
-        avg_check = revenue / orders if orders > 0 else 0
+        revenue = metrics['revenue'] or 0  # копейки
+        avg_check = revenue / orders if orders > 0 else 0  # копейки
         services = metrics['services'] or 0
         
-        # Обновляем карточки
-        self.metric_revenue.setText(f"💰 Выручка\n{revenue:.0f} ₽")
+        # Обновляем карточки (копейки -> рубли)
+        self.metric_revenue.setText(f"💰 Выручка\n{to_rubles(revenue):.0f} ₽")
         self.metric_orders.setText(f"📋 Заказы\n{orders}")
-        self.metric_avg.setText(f"🧮 Средний чек\n{avg_check:.0f} ₽")
+        self.metric_avg.setText(f"🧮 Средний чек\n{to_rubles(avg_check):.0f} ₽")
         self.metric_services.setText(f"🔧 Услуг\n{services}")
         
         # === ГРАФИК: ВЫРУЧКА ПО ДНЯМ ===
@@ -274,7 +275,7 @@ class ReportsTab(QWidget):
         revenue_data = cursor.fetchall()
         
         dates = [row['date'] for row in revenue_data]
-        values = [row['daily_revenue'] for row in revenue_data]
+        values = [to_rubles(row['daily_revenue']) for row in revenue_data]  # рубли для графика
         
         self.draw_bar_chart(self.revenue_chart, dates, values, "Выручка, ₽", "#3498db")
         
@@ -317,7 +318,7 @@ class ReportsTab(QWidget):
             self.detail_table.setItem(row_idx, 0, QTableWidgetItem(str(row['created_at'])[:16] if row['created_at'] else ''))
             self.detail_table.setItem(row_idx, 1, QTableWidgetItem(row['car_number'] or '—'))
             self.detail_table.setItem(row_idx, 2, QTableWidgetItem(row['services'] or '—'))
-            self.detail_table.setItem(row_idx, 3, QTableWidgetItem(f"{row['total_price']:.0f} ₽"))
+            self.detail_table.setItem(row_idx, 3, QTableWidgetItem(f"{to_rubles(row['total_price'] or 0):.0f} ₽"))
             self.detail_table.setItem(row_idx, 4, QTableWidgetItem(self.translate_status(row['status'])))
             self.detail_table.setItem(row_idx, 5, QTableWidgetItem(row['payment_method'] or '—'))
     
