@@ -2,6 +2,14 @@
 import sqlite3
 import os
 
+# Логгер (с запасным вариантом, чтобы модуль работал и при прямом запуске)
+try:
+    from logger import logger
+except ImportError:  # прямой запуск файла: python src/database/__init__.py
+    import logging
+    logging.basicConfig(level=logging.INFO)
+    logger = logging.getLogger("CarWashAdmin")
+
 # Определяем путь к базе данных
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DB_PATH = os.path.join(BASE_DIR, 'data', 'carwash.db')
@@ -10,6 +18,9 @@ def get_connection():
     """Возвращает соединение с БД"""
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
+    # Включаем контроль внешних ключей (в SQLite он по умолчанию выключен).
+    # Теперь БД не даст оставить сирот: order_items/consumable_usage без заказа и т.п.
+    conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
 def init_db():
@@ -125,7 +136,7 @@ def init_db():
             INSERT INTO users (username, password_hash, role)
             VALUES (?, ?, ?)
         """, ("admin", default_password.decode(), "admin"))
-        print("✅ Пользователь по умолчанию создан: admin / admin123")
+        logger.info("Пользователь по умолчанию создан: admin / admin123")
     
     # Классы авто по умолчанию
     cursor.execute("SELECT count(*) FROM car_classes")
@@ -143,7 +154,7 @@ def init_db():
             "INSERT INTO car_classes (name, coefficient) VALUES (?, ?)",
             car_classes
         )
-        print("✅ Классы автомобилей добавлены.")
+        logger.info("Классы автомобилей добавлены.")
     
     # Услуги по умолчанию
     cursor.execute("SELECT count(*) FROM services")
@@ -162,7 +173,7 @@ def init_db():
             "INSERT INTO services (name, price, duration_min) VALUES (?, ?, ?)",
             services
         )
-        print("✅ Базовые услуги добавлены.")
+        logger.info("Базовые услуги добавлены.")
 
         # Таблица расходных материалов
     cursor.execute("""
@@ -210,16 +221,27 @@ def init_db():
             INSERT INTO consumables (name, unit, current_stock, min_stock, cost_per_unit)
             VALUES (?, ?, ?, ?, ?)
         """, default_consumables)
-        print("✅ Базовые расходники добавлены.")
+        logger.info("Базовые расходники добавлены.")
 
     cursor.execute("""
         INSERT OR IGNORE INTO settings (key, value)
         VALUES ('language', 'ru')
     """)
-    
+
+    # Триггер: при удалении заказа автоматически чистим дочерние записи.
+    # Страховка для всех путей удаления (FK включён — иначе будет IntegrityError).
+    cursor.execute("""
+        CREATE TRIGGER IF NOT EXISTS trg_orders_delete_children
+        BEFORE DELETE ON orders
+        BEGIN
+            DELETE FROM order_items WHERE order_id = OLD.id;
+            DELETE FROM consumable_usage WHERE order_id = OLD.id;
+        END
+    """)
+
     conn.commit()
     conn.close()
-    print(f"✅ База данных готова: {DB_PATH}")
+    logger.info(f"База данных готова: {DB_PATH}")
 
 def create_indexes():
     """Создаёт индексы для оптимизации"""
@@ -242,11 +264,11 @@ def create_indexes():
             cursor.execute(sql)
             created += 1
         except Exception as e:
-            print(f"⚠️ Индекс не создан: {e}")
+            logger.warning(f"Индекс не создан: {e}")
     
     conn.commit()
     conn.close()
-    print(f"✅ Создано индексов: {created}")
+    logger.info(f"Создано индексов: {created}")
 
 if __name__ == "__main__":
     init_db()

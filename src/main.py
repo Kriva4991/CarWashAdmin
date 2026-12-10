@@ -1,8 +1,25 @@
 # src/main.py
 import sys
+import traceback
+from logger import log_info, logger
 from PyQt6.QtWidgets import QApplication
 from PyQt6.QtCore import QTimer
 from database import init_db, create_indexes
+
+
+def _log_unhandled(exc_type, exc_value, exc_tb):
+    """Глобальный перехват необработанных исключений (в т.ч. из Qt-слотов).
+
+    PyQt6 завершает приложение через qFatal, если excepthook стандартный.
+    Свой excepthook пишет ошибку в лог и не даёт приложению упасть молча.
+    """
+    logger.error(
+        "Неперехваченное исключение: "
+        + "".join(traceback.format_exception(exc_type, exc_value, exc_tb))
+    )
+
+
+sys.excepthook = _log_unhandled
 
 # Модуль лицензирования не входит в открытую часть репозитория
 # (см. .gitignore). Если его нет локально — работаем в демо-режиме.
@@ -19,7 +36,7 @@ from utils.translator import tr
 
 def main():
     """Точка входа в приложение"""
-    print("🚀 Запуск приложения CarWash Admin Pro...")
+    log_info("Запуск приложения CarWash Admin Pro")
     
     # Инициализация БД
     init_db()
@@ -37,11 +54,11 @@ def main():
         is_valid, message = license_mgr.is_valid()
         
         if is_valid:
-            print(f"✅ Лицензия: {message}")
+            log_info(f"Лицензия: {message}")
         else:
-            print(f"⚠️  {message} (демо-режим)")
+            logger.warning(f"{message} (демо-режим)")
     else:
-        print("ℹ️  Модуль лицензирования не установлен — открытая версия без ограничений")
+        log_info("Модуль лицензирования не установлен — открытая версия без ограничений")
     
     # Создаём приложение
     app = QApplication(sys.argv)
@@ -58,7 +75,7 @@ def main():
     
     theme = row['value'] if row else 'light'
     app.setStyleSheet(get_theme(theme))
-    print(f"🎨 Тема: {theme}")
+    log_info(f"Тема: {theme}")
     
     # Показываем окно входа
     login = LoginDialog()
@@ -153,7 +170,7 @@ def check_updates_on_startup(window):
         checker.save_last_check()
     elif error:
         # Не показываем ошибку при автопроверке, только логируем
-        print(f"⚠️ Ошибка проверки обновлений: {error}")
+        logger.warning(f"Ошибка проверки обновлений: {error}")
 
 if __name__ == "__main__":
     main()
