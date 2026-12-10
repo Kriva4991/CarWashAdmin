@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import Qt, QDate
 from datetime import datetime
 from database import get_connection
+from utils.money import to_rubles
 
 class ShiftManagerDialog(QDialog):
     def __init__(self, parent=None):
@@ -154,7 +155,7 @@ class ShiftManagerDialog(QDialog):
         
         QMessageBox.information(
             self, "✅ Смена закрыта", 
-            f"Смена успешно закрыта!\n\n💰 Выручка за смену: {total_revenue:.0f} ₽"
+            f"Смена успешно закрыта!\n\n💰 Выручка за смену: {to_rubles(total_revenue):.0f} ₽"
         )
         self.load_shifts()
         self.check_active_shift()
@@ -181,4 +182,4 @@ class ShiftManagerDialog(QDialog):
             self.shifts_table.setItem(row_idx, 3, QTableWidgetItem(row['opened_at'] or ''))
             self.shifts_table.setItem(row_idx, 4, QTableWidgetItem(row['closed_at'] or '🟡 Открыта'))
             revenue = row['revenue'] if row['revenue'] else 0
-            self.shifts_table.setItem(row_idx, 5, QTableWidgetItem(f"{revenue:.0f} ₽"))
+            self.shifts_table.setItem(row_idx, 5, QTableWidgetItem(f"{to_rubles(revenue):.0f} ₽"))

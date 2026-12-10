@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import Qt
 
 from database import get_connection
+from utils.money import to_rubles
 
 
 class ServicesTabMixin:
@@ -203,7 +204,7 @@ class ServicesTabMixin:
 
         details_layout = QHBoxLayout()
 
-        price_label = QLabel(f"💰 {service['price']:.0f} ₽")
+        price_label = QLabel(f"💰 {to_rubles(service['price']):.0f} ₽")
         price_label.setStyleSheet("font-size: 14px; color: #27ae60; font-weight: bold;")
         details_layout.addWidget(price_label)
 

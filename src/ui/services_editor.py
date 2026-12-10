@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import Qt
 from database import get_connection
+from utils.money import to_kopecks, to_rubles
 
 class ServicesEditorDialog(QDialog):
     def __init__(self, parent=None, service_id=None):
@@ -80,7 +81,7 @@ class ServicesEditorDialog(QDialog):
         for row_idx, row in enumerate(rows):
             self.services_table.setItem(row_idx, 0, QTableWidgetItem(str(row['id'])))
             self.services_table.setItem(row_idx, 1, QTableWidgetItem(row['name']))
-            self.services_table.setItem(row_idx, 2, QTableWidgetItem(f"{row['price']:.0f} ₽"))
+            self.services_table.setItem(row_idx, 2, QTableWidgetItem(f"{to_rubles(row['price']):.0f} ₽"))
             self.services_table.setItem(row_idx, 3, QTableWidgetItem(str(row['duration_min'])))
             
             # Кнопка удаления
@@ -200,12 +201,12 @@ class ServiceFormDialog(QDialog):
     
     def fill_data(self, data):
         self.name_edit.setText(data['name'])
-        self.price_spin.setValue(data['price'])
+        self.price_spin.setValue(to_rubles(data['price']))  # из копеек в рубли
         self.duration_spin.setValue(data['duration_min'])
     
     def save_service(self):
         name = self.name_edit.text().strip()
-        price = self.price_spin.value()
+        price = to_kopecks(self.price_spin.value())  # рубли -> копейки
         duration = self.duration_spin.value()
         
         if not name:
