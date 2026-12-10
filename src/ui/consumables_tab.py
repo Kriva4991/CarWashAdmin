@@ -13,6 +13,7 @@ from PyQt6.QtCore import Qt, QDate
 from datetime import date
 from services.consumable_service import consumable_service
 from models.consumable import Consumable
+from utils.money import to_kopecks, to_rubles
 
 
 class ConsumablesTab(QWidget):
@@ -186,7 +187,7 @@ class ConsumablesTab(QWidget):
         self.stats_label.setText(
             f"📊 Всего: {stats.total_items} | "
             f"⚠️ Мало/пусто: {low_total} | "
-            f"💰 Стоимость: {stats.total_cost:.0f} ₽"
+            f"💰 Стоимость: {to_rubles(stats.total_cost):.0f} ₽"
         )
         
         # Предупреждение
@@ -431,7 +432,7 @@ class ConsumableEditDialog(QDialog):
         
         self.stock_spin.setValue(self.consumable.current_stock)
         self.min_stock_spin.setValue(self.consumable.min_stock)
-        self.cost_spin.setValue(self.consumable.cost_per_unit)
+        self.cost_spin.setValue(to_rubles(self.consumable.cost_per_unit))  # копейки -> рубли
     
     def save(self):
         """Сохраняет расходник"""
@@ -445,7 +446,7 @@ class ConsumableEditDialog(QDialog):
             'unit': self.unit_combo.currentText(),
             'current_stock': self.stock_spin.value(),
             'min_stock': self.min_stock_spin.value(),
-            'cost_per_unit': self.cost_spin.value()
+            'cost_per_unit': to_kopecks(self.cost_spin.value())  # рубли -> копейки
         }
         
         if self.mode == 'add':
