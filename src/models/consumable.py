@@ -1,9 +1,15 @@
 # src/models/consumable.py
-"""Модели для учёта расходных материалов"""
+"""Модели для учёта расходных материалов.
+
+cost_per_unit хранится в КОПЕЙКАХ (int); остатки (current_stock/min_stock) —
+в натуральных единицах (float), т.к. это не деньги.
+"""
 
 from dataclasses import dataclass
 from typing import Optional, List
 from datetime import datetime, date
+
+from utils.money import to_rubles
 
 
 @dataclass
@@ -14,7 +20,7 @@ class Consumable:
     unit: str = 'шт'
     current_stock: float = 0.0
     min_stock: float = 0.0
-    cost_per_unit: float = 0.0
+    cost_per_unit: int = 0  # копейки
     last_restock: Optional[date] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
@@ -63,7 +69,7 @@ class Consumable:
     @property
     def formatted_cost(self) -> str:
         """Форматированная цена"""
-        return f"{self.cost_per_unit:.0f} ₽/{self.unit}"
+        return f"{to_rubles(self.cost_per_unit):.0f} ₽/{self.unit}"
     
     @classmethod
     def from_db_row(cls, row: dict) -> 'Consumable':
@@ -161,5 +167,5 @@ class ConsumableStats:
     total_items: int = 0
     low_stock_count: int = 0
     empty_count: int = 0
-    total_cost: float = 0.0
+    total_cost: int = 0  # копейки
     monthly_usage: List[dict] = None

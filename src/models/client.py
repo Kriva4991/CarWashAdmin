@@ -53,7 +53,7 @@ class Client:
     
     # Агрегированные данные из заказов
     total_visits: int = 0
-    total_spent: float = 0.0
+    total_spent: int = 0  # копейки
     last_visit: Optional[datetime] = None
     
     @property
@@ -88,7 +88,8 @@ class Client:
     @property
     def formatted_total_spent(self) -> str:
         """Форматированная сумма потраченных средств"""
-        return f"{self.total_spent:,.0f} ₽".replace(",", " ")
+        from utils.money import format_rub
+        return format_rub(self.total_spent)
     
     @property
     def last_visit_display(self) -> str:
@@ -153,7 +154,7 @@ class Client:
             created_at=row.get('created_at'),
             updated_at=row.get('updated_at'),
             total_visits=row.get('total_visits', 0) or 0,
-            total_spent=row.get('total_spent', 0.0) or 0.0,
+            total_spent=row.get('total_spent', 0) or 0,
             last_visit=row.get('last_visit')
         )
 
@@ -164,7 +165,7 @@ class ClientOrderHistory:
     order_id: int
     created_at: datetime
     car_number: str
-    total_price: float
+    total_price: int  # копейки
     status: str
     services: List[str] = field(default_factory=list)
     payment_method: Optional[str] = None

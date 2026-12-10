@@ -1,12 +1,17 @@
 # src/models/order.py
 """
 Модели данных для работы с заказами
+
+Денежные поля (base_price, final_price, суммы) — в КОПЕЙКАХ (int).
+Для отображения конвертируйте через utils.money.to_rubles / format_rub.
 """
 
 from dataclasses import dataclass, field
 from typing import Optional, List
 from datetime import datetime
 from enum import Enum
+
+from utils.money import format_rub, to_rubles
 
 
 class OrderStatus(Enum):
@@ -99,16 +104,16 @@ class PaymentMethod(Enum):
 
 @dataclass
 class OrderItem:
-    """Элемент заказа (услуга)"""
+    """Элемент заказа (услуга). Цены — в копейках."""
     service_id: int
     service_name: str
     quantity: int = 1
-    base_price: float = 0.0
-    final_price: float = 0.0
+    base_price: int = 0
+    final_price: int = 0
     
     @property
-    def total_price(self) -> float:
-        """Итоговая стоимость позиции"""
+    def total_price(self) -> int:
+        """Итоговая стоимость позиции (копейки)"""
         return self.final_price * self.quantity
     
     @property
@@ -145,8 +150,8 @@ class Order:
     items: List[OrderItem] = field(default_factory=list)
     
     @property
-    def total_price(self) -> float:
-        """Общая сумма заказа"""
+    def total_price(self) -> int:
+        """Общая сумма заказа (копейки)"""
         return sum(item.total_price for item in self.items)
     
     @property
@@ -303,15 +308,19 @@ class Order:
             shift_id=row.get('shift_id')
         )
         
-        # Добавляем услуги
+        # Добавляем услуги. Принимаем и готовые OrderItem, и словари из БД:
+        # некоторые вызывающие (OrderService._dict_to_order) строят OrderItem заранее.
         if items:
             for item in items:
+                if isinstance(item, OrderItem):
+                    order.items.append(item)
+                    continue
                 order_item = OrderItem(
                     service_id=item.get('service_id', 0),
                     service_name=item.get('service_name', ''),
                     quantity=item.get('quantity', 1),
-                    base_price=item.get('base_price', 0.0) or 0.0,
-                    final_price=item.get('final_price', 0.0) or 0.0
+                    base_price=item.get('base_price', 0) or 0,
+                    final_price=item.get('final_price', 0) or 0
                 )
                 order.items.append(order_item)
         
@@ -353,10 +362,10 @@ class OrderSearchResult:
 
 @dataclass
 class OrderStatistics:
-    """Статистика по заказам"""
+    """Статистика по заказам. Денежные суммы — в копейках."""
     total_orders: int = 0
-    total_revenue: float = 0.0
-    avg_check: float = 0.0
+    total_revenue: int = 0
+    avg_check: int = 0
     
     # По статусам
     queue_count: int = 0
@@ -366,13 +375,13 @@ class OrderStatistics:
     
     # По оплате
     cash_count: int = 0
-    cash_amount: float = 0.0
+    cash_amount: int = 0
     card_count: int = 0
-    card_amount: float = 0.0
+    card_amount: int = 0
     transfer_count: int = 0
-    transfer_amount: float = 0.0
+    transfer_amount: int = 0
     sbp_count: int = 0
-    sbp_amount: float = 0.0
+    sbp_amount: int = 0
     
     @property
     def completion_rate(self) -> float:
@@ -382,11 +391,16 @@ class OrderStatistics:
         return (self.done_count / self.total_orders) * 100
     
     @property
+    def total_revenue_rub(self) -> float:
+        """Выручка в рублях (для отображения)"""
+        return to_rubles(self.total_revenue)
+    
+    @property
     def formatted_revenue(self) -> str:
         """Форматированная выручка"""
-        return f"{self.total_revenue:,.0f} ₽".replace(",", " ")
+        return format_rub(self.total_revenue)
     
     @property
     def formatted_avg_check(self) -> str:
         """Форматированный средний чек"""
-        return f"{self.avg_check:,.0f} ₽".replace(",", " ")
+        return format_rub(self.avg_check)
