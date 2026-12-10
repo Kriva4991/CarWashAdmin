@@ -5,11 +5,14 @@
 import json
 import os
 import sys
+import hashlib
 import tempfile
 from typing import Optional, Tuple
 from datetime import datetime
 import urllib.request
 import urllib.error
+
+from logger import logger
 
 # Версия приложения (менять при каждом релизе, синхронно с version.json)
 CURRENT_VERSION = "3.0.1"
@@ -27,6 +30,9 @@ class UpdateInfo:
         self.changelog = data.get('changelog', [])
         self.min_required = data.get('min_required', '')
         self.file_size = data.get('file_size', 0)
+        # SHA256 установщика (рекомендуется добавлять в version.json при релизе;
+        # если пусто — проверка целостности пропускается с предупреждением)
+        self.sha256 = data.get('sha256', '')
     
     @property
     def is_newer(self) -> bool:
@@ -145,10 +151,53 @@ class UpdateChecker:
                             percent = int((downloaded / total_size) * 100)
                             progress_callback(percent)
             
+            # Проверяем целостность скачанного файла по SHA256
+            if not self._verify_sha256(temp_path, update_info.sha256):
+                os.remove(temp_path)
+                return False, "Проверка целостности не пройдена (SHA256 не совпал). Файл удалён."
+            
             return True, temp_path
             
         except Exception as e:
             return False, str(e)
+    
+    def _verify_sha256(self, filepath: str, expected_sha256: str) -> bool:
+        """
+        Проверяет SHA256 скачанного файла.
+        
+        Args:
+            filepath: путь к скачанному файлу
+            expected_sha256: ожидаемый хеш из version.json (пусто — пропустить)
+            
+        Returns:
+            True если хеш совпал или не задан (с предупреждением в лог)
+        """
+        if not expected_sha256:
+            logger.warning(
+                "В version.json не задан sha256 — целостность обновления не проверена. "
+                "Добавьте поле sha256 при публикации релиза."
+            )
+            return True
+        
+        sha = hashlib.sha256()
+        try:
+            with open(filepath, 'rb') as f:
+                for chunk in iter(lambda: f.read(8192), b''):
+                    sha.update(chunk)
+        except OSError as e:
+            logger.error(f"Не удалось прочитать файл для проверки SHA256: {e}")
+            return False
+        
+        actual = sha.hexdigest().lower()
+        expected = expected_sha256.strip().lower()
+        if actual != expected:
+            logger.error(
+                f"SHA256 не совпал: ожидался {expected}, получен {actual}"
+            )
+            return False
+        
+        logger.info("SHA256 обновления проверен: OK")
+        return True
     
     def install_update(self, filepath: str) -> bool:
         """
@@ -167,7 +216,7 @@ class UpdateChecker:
                 os.system(f'"{filepath}"')
             return True
         except Exception as e:
-            print(f"Ошибка запуска установщика: {e}")
+            logger.error(f"Ошибка запуска установщика: {e}")
             return False
     
     def get_last_check(self) -> Optional[datetime]:
